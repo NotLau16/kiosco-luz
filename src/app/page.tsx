@@ -54,7 +54,7 @@ export default function Page() {
           <motion.div key={tab} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }}>
             {tab === 'sell' && <Sell products={s.st.products} cart={cart} setCart={setCart} setBasePrice={s.setPrice} onRegister={s.addSale} />}
             {tab === 'history' && <History sales={s.st.sales} onDelete={s.delSale} />}
-            {tab === 'cash' && <Cash sales={s.st.sales} start={s.st.start} shifts={s.st.shifts} onNewShift={s.newShift} />}
+            {tab === 'cash' && <Cash sales={s.st.sales} start={s.st.start} openingCash={s.st.openingCash} shifts={s.st.shifts} onSetOpeningCash={s.setOpeningCash} onNewShift={s.newShift} />}
             {tab === 'products' && <Products products={s.st.products} onPrice={s.setPrice} onAdd={s.addProduct} />}
           </motion.div>
         </AnimatePresence>
