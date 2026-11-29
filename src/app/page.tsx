@@ -1,0 +1,72 @@
+'use client';
+import { useEffect, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ShoppingBag, Receipt, Wallet, Tag } from 'lucide-react';
+import { useStore, totals, money } from '@/lib/store';
+import Sell, { CartItem } from '@/components/Sell';
+import History from '@/components/History';
+import Cash from '@/components/Cash';
+import Products from '@/components/Products';
+
+const TABS = [
+  { id: 'sell', label: 'Vender', Icon: ShoppingBag },
+  { id: 'history', label: 'Historial', Icon: Receipt },
+  { id: 'cash', label: 'Caja', Icon: Wallet },
+  { id: 'products', label: 'Productos', Icon: Tag },
+] as const;
+type TabId = (typeof TABS)[number]['id'];
+
+export default function Page() {
+  const s = useStore();
+  const [tab, setTab] = useState<TabId>('sell');
+  const [cart, setCart] = useState<CartItem[]>([]);
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }, []);
+  if (!s.ready) return <div className="grid min-h-dvh place-items-center text-5xl">🌸</div>;
+
+  const t = totals(s.st.sales);
+  const today = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+  return (
+    <div className="mx-auto min-h-dvh max-w-md px-4 pb-44">
+      <header className="sticky top-0 z-30 -mx-4 flex h-[68px] items-center justify-between bg-cream/80 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+        <div>
+          <h1 className="text-xl font-extrabold text-berry">Hola, Luz ✨</h1>
+          <p className="text-xs font-medium capitalize text-wine/70">{today}</p>
+        </div>
+        <div className="rounded-3xl bg-white px-4 py-2 text-right shadow-pink">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-bubble">Vendido en el turno</p>
+          <motion.p key={t.total} initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 12 }} className="text-lg font-extrabold leading-tight text-berry">
+            {money(t.total)}
+          </motion.p>
+        </div>
+      </header>
+
+      <main className="pt-2">
+        <AnimatePresence mode="wait">
+          <motion.div key={tab} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }}>
+            {tab === 'sell' && <Sell products={s.st.products} cart={cart} setCart={setCart} setBasePrice={s.setPrice} onRegister={s.addSale} />}
+            {tab === 'history' && <History sales={s.st.sales} onDelete={s.delSale} />}
+            {tab === 'cash' && <Cash sales={s.st.sales} start={s.st.start} shifts={s.st.shifts} onNewShift={s.newShift} />}
+            {tab === 'products' && <Products products={s.st.products} onPrice={s.setPrice} onAdd={s.addProduct} />}
+          </motion.div>
+        </AnimatePresence>
+      </main>
+
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-white bg-white/80 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+        <div className="mx-auto grid max-w-md grid-cols-4 px-2 py-2">
+          {TABS.map(({ id, label, Icon }) => (
+            <button key={id} onClick={() => setTab(id)} className="relative flex flex-col items-center gap-0.5 py-2">
+              {tab === id && <motion.span layoutId="pill" className="absolute inset-x-2 inset-y-0 rounded-2xl bg-blush" transition={{ type: 'spring', stiffness: 400, damping: 30 }} />}
+              <motion.span className="relative" animate={{ scale: tab === id ? 1.15 : 1 }} transition={{ type: 'spring', stiffness: 500, damping: 15 }}>
+                <Icon size={22} className={tab === id ? 'text-hot' : 'text-wine/50'} />
+              </motion.span>
+              <span className={`relative text-xs font-semibold ${tab === id ? 'text-berry' : 'text-wine/50'}`}>{label}</span>
+            </button>
+          ))}
+        </div>
+      </nav>
+    </div>
+  );
+}

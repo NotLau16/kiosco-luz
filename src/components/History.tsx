@@ -1,0 +1,46 @@
+'use client';
+import { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Trash2 } from 'lucide-react';
+import { Sale, money, hm } from '@/lib/store';
+
+const BADGE = {
+  cash: ['💵 Efectivo', 'bg-emerald-100 text-emerald-700'],
+  transfer: ['📱 Transferencia', 'bg-sky-100 text-sky-700'],
+  mixed: ['💵+📱 Mixto', 'bg-purple-100 text-purple-700'],
+} as const;
+
+export default function History({ sales, onDelete }: { sales: Sale[]; onDelete: (id: string) => void }) {
+  const [conf, setConf] = useState<string | null>(null);
+  if (!sales.length) return <p className="py-20 text-center text-berry">Todavía no hay ventas en este turno 🌸</p>;
+  return (
+    <ul className="space-y-3">
+      <AnimatePresence initial={false}>
+        {[...sales].reverse().map((s) => (
+          <motion.li layout key={s.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 80 }} className="rounded-3xl bg-white/80 p-4 shadow-pink backdrop-blur">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-bubble">{hm(s.ts)} hs</p>
+                <p className="mt-0.5 text-sm font-semibold">{s.items.map((i) => `${i.qty > 1 ? i.qty + '× ' : ''}${i.name}`).join(', ')}</p>
+              </div>
+              <p className="shrink-0 text-lg font-extrabold text-berry">{money(s.total)}</p>
+            </div>
+            <div className="mt-2 flex items-center justify-between">
+              <span className={`rounded-full px-3 py-1 text-xs font-bold ${BADGE[s.method][1]}`}>
+                {BADGE[s.method][0]}{s.method === 'mixed' && ` · ${money(s.cash)} + ${money(s.transfer)}`}
+              </span>
+              {conf === s.id ? (
+                <span className="flex items-center gap-2 text-sm">
+                  <button onClick={() => { onDelete(s.id); setConf(null); }} className="rounded-full bg-hot px-3 py-1 font-bold text-white">Eliminar</button>
+                  <button onClick={() => setConf(null)} className="rounded-full bg-blush px-3 py-1 font-semibold text-berry">No</button>
+                </span>
+              ) : (
+                <button onClick={() => setConf(s.id)} className="rounded-full bg-blush p-2 text-berry" aria-label="Eliminar venta"><Trash2 size={16} /></button>
+              )}
+            </div>
+          </motion.li>
+        ))}
+      </AnimatePresence>
+    </ul>
+  );
+}
