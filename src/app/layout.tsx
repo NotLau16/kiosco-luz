@@ -4,9 +4,17 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Kiosco de Luz',
   description: 'Ventas y cierre de caja del kiosco',
+  icons: { icon: '/icon.svg', apple: '/icon.svg' },
   appleWebApp: { capable: true, title: 'Kiosco Luz', statusBarStyle: 'default' },
 };
-export const viewport: Viewport = { themeColor: '#EC4899', width: 'device-width', initialScale: 1, maximumScale: 1, viewportFit: 'cover' };
+export const viewport: Viewport = {
+  themeColor: '#EC4899',
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 1,
+  viewportFit: 'cover',
+  interactiveWidget: 'resizes-content',
+};
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return <html lang="es"><body>{children}</body></html>;

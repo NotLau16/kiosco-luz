@@ -1,10 +1,10 @@
 'use client';
 import { Dispatch, Fragment, SetStateAction, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Zap, Plus, Minus, ShoppingBag, Check, RotateCcw } from 'lucide-react';
+import { Zap, Plus, Minus, ShoppingBag, Check, RotateCcw } from 'lucide-react';
 import { CATEGORIES, Product } from '@/data/products';
 import { money, signedMoney, uid, Sale, Method } from '@/lib/store';
-import { Sheet, MoneyInput, Btn, norm } from './ui';
+import { Sheet, MoneyInput, SearchBox, Btn, norm } from './ui';
 import { CatSticker, CatDivider } from './Cats';
 
 const BUMPS = [100, 200, 500, 1000] as const;
@@ -94,15 +94,12 @@ export default function Sell({ products, cart, setCart, setBasePrice, onRegister
 
   return (
     <div>
-      <div className="sticky top-[68px] z-20 -mx-4 bg-cream/80 px-4 pb-2 pt-1 backdrop-blur-xl">
-        <div className="flex items-center gap-2 rounded-3xl bg-white px-4 py-3 shadow-pink">
-          <Search size={18} className="text-bubble" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar producto…" className="w-full bg-transparent outline-none" />
-        </div>
-        <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1">
+      <div className="sticky top-[calc(68px+env(safe-area-inset-top))] z-20 -mx-4 bg-cream/85 px-4 pb-2 pt-1 backdrop-blur-xl md:-mx-6 md:px-6">
+        <SearchBox value={q} onChange={setQ} placeholder="Buscar producto…" />
+        <div className="no-scrollbar -mx-4 mt-2 flex snap-x gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
           {[{ id: 'all', label: 'Todo', emoji: '✨' }, ...CATEGORIES].map((c) => (
-            <motion.button key={c.id} whileTap={{ scale: 0.9 }} onClick={() => setCat(c.id)}
-              className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${cat === c.id ? 'bg-gradient-to-r from-bubble to-hot text-white shadow-pink' : 'bg-white text-berry'}`}>
+            <motion.button key={c.id} type="button" whileTap={{ scale: 0.92 }} onClick={() => setCat(c.id)}
+              className={`min-h-[38px] shrink-0 snap-start rounded-full px-3.5 py-2 text-sm font-semibold ${cat === c.id ? 'bg-gradient-to-r from-bubble to-hot text-white shadow-pink' : 'bg-white text-berry'}`}>
               {c.emoji} {c.label}
             </motion.button>
           ))}
@@ -114,7 +111,7 @@ export default function Sell({ products, cart, setCart, setBasePrice, onRegister
         <Btn onClick={() => setQuick(true)} className="py-3"><Zap size={20} /> Venta Rápida / Monto Manual</Btn>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
         {list.map((p, idx) => {
           const n = qtyOf(p.id);
           const showDivider = !q.trim() && idx < list.length - 1 && (idx === 5 || (idx > 5 && (idx - 5) % 12 === 0));
@@ -122,17 +119,17 @@ export default function Sell({ products, cart, setCart, setBasePrice, onRegister
           return (
             <Fragment key={p.id}>
               <div className="relative">
-                <motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ type: 'spring', stiffness: 500, damping: 14 }} onClick={() => tap(p)}
-                  className="flex h-full min-h-[96px] w-full flex-col justify-between rounded-3xl border border-white bg-white/70 p-3 text-left shadow-pink backdrop-blur">
+                <motion.button type="button" whileTap={{ scale: 0.95 }} transition={{ type: 'spring', stiffness: 500, damping: 14 }} onClick={() => tap(p)}
+                  className="flex h-full min-h-[100px] w-full flex-col justify-between rounded-3xl border border-white bg-white/90 p-3 text-left shadow-pink">
                   <span className="line-clamp-3 text-sm font-semibold leading-tight">{p.name}</span>
-                  <span className={`mt-2 w-fit rounded-full px-3 py-1 text-sm font-bold ${p.price == null ? 'bg-amber-100 text-amber-700' : 'mr-10 bg-blush text-berry'}`}>
+                  <span className={`mt-2 w-fit rounded-full px-3 py-1 text-sm font-bold ${p.price == null ? 'bg-amber-100 text-amber-700' : 'mr-12 bg-blush text-berry'}`}>
                     {p.price == null ? 'Poner precio' : money(p.price)}
                   </span>
                 </motion.button>
                 {p.price != null && (
                   <motion.button type="button" whileTap={{ scale: 0.85 }} onClick={() => openCustom(p)}
                     aria-label={`Cambiar precio de ${p.name} para esta venta`} title="Cambiar precio solo en esta venta"
-                    className="absolute bottom-2.5 right-2.5 flex h-8 items-center justify-center rounded-full bg-blush/90 px-2.5 text-xs font-extrabold text-berry ring-1 ring-white transition hover:bg-hot hover:text-white">
+                    className="absolute bottom-2.5 right-2.5 flex h-9 min-w-[40px] items-center justify-center rounded-full bg-blush px-3 text-xs font-extrabold text-berry ring-1 ring-white transition hover:bg-hot hover:text-white">
                     +$
                   </motion.button>
                 )}
@@ -158,7 +155,7 @@ export default function Sell({ products, cart, setCart, setBasePrice, onRegister
         </div>
       )}
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-24 z-30 mx-auto max-w-md px-4">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-lg px-4 md:max-w-2xl md:px-6">
         <AnimatePresence>
           {items > 0 && (
             <motion.button initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 80, opacity: 0 }} whileTap={{ scale: 0.97 }}
@@ -200,7 +197,7 @@ export default function Sell({ products, cart, setCart, setBasePrice, onRegister
 
       <Sheet open={quick} onClose={() => setQuick(false)} title="Venta rápida ⚡">
         <MoneyInput autoFocus value={qAmt} onChange={setQAmt} placeholder="Monto $" />
-        <input value={qDesc} onChange={(e) => setQDesc(e.target.value)} placeholder="Descripción (opcional)" className="my-3 w-full rounded-2xl border-2 border-blush bg-white px-4 py-3 outline-none focus:border-hot" />
+        <input value={qDesc} onChange={(e) => setQDesc(e.target.value)} placeholder="Descripción (opcional)" className="my-3 w-full rounded-2xl border-2 border-blush bg-white px-4 py-3 text-base outline-none focus:border-hot" />
         <Btn onClick={confirmQuick} disabled={!qAmt}><Plus size={20} /> Agregar al carrito</Btn>
       </Sheet>
 
@@ -216,7 +213,11 @@ function CartSheet({ open, onClose, cart, setCart, total, onDone }: {
   const [adjustKey, setAdjustKey] = useState<string | null>(null);
   useEffect(() => { if (!open) setAdjustKey(null); }, [open]);
   const mixCash = Math.min(mix, total);
-  const qty = (key: string, d: number) => setCart((c) => c.map((i) => (i.key === key ? { ...i, qty: i.qty + d } : i)).filter((i) => i.qty > 0));
+  const qty = (key: string, d: number) => {
+    const next = cart.map((i) => (i.key === key ? { ...i, qty: i.qty + d } : i)).filter((i) => i.qty > 0);
+    setCart(next);
+    if (!next.length) onClose();
+  };
   const price = (key: string, p: number) => setCart((c) => c.map((i) => (i.key === key ? { ...i, price: p } : i)));
   const go = () => { onDone(method, method === 'cash' ? total : method === 'transfer' ? 0 : mixCash); setPaid(0); setMix(0); setAdjustKey(null); };
   const METHODS: [Method, string, string][] = [['cash', '💵', 'Efectivo'], ['transfer', '📱', 'Transfer / MP'], ['mixed', '💵+📱', 'Mixto']];
@@ -228,7 +229,7 @@ function CartSheet({ open, onClose, cart, setCart, total, onDone }: {
           const modified = i.basePrice != null && i.price !== i.basePrice;
           const expanded = adjustKey === i.key;
           return (
-            <motion.div layout key={i.key} className="space-y-2 rounded-3xl bg-white p-3 shadow-pink">
+            <div key={i.key} className="space-y-2 rounded-3xl bg-white p-3 shadow-pink">
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-semibold">{i.name}</p>
@@ -247,10 +248,10 @@ function CartSheet({ open, onClose, cart, setCart, total, onDone }: {
                     </button>
                   </div>
                 </div>
-                <div className="flex items-center gap-2">
-                  <motion.button whileTap={{ scale: 0.8 }} onClick={() => qty(i.key, -1)} className="rounded-full bg-blush p-2"><Minus size={16} /></motion.button>
-                  <span className="w-5 text-center font-bold">{i.qty}</span>
-                  <motion.button whileTap={{ scale: 0.8 }} onClick={() => qty(i.key, 1)} className="rounded-full bg-hot p-2 text-white"><Plus size={16} /></motion.button>
+                <div className="flex items-center gap-1.5">
+                  <motion.button type="button" whileTap={{ scale: 0.8 }} onClick={() => qty(i.key, -1)} aria-label="Restar" className="grid h-9 w-9 place-items-center rounded-full bg-blush"><Minus size={16} /></motion.button>
+                  <span className="w-6 text-center font-bold">{i.qty}</span>
+                  <motion.button type="button" whileTap={{ scale: 0.8 }} onClick={() => qty(i.key, 1)} aria-label="Sumar" className="grid h-9 w-9 place-items-center rounded-full bg-hot text-white"><Plus size={16} /></motion.button>
                 </div>
               </div>
               {expanded && (
@@ -258,7 +259,7 @@ function CartSheet({ open, onClose, cart, setCart, total, onDone }: {
                   <PriceAdjustControls price={i.price} basePrice={i.basePrice} onChange={(p) => price(i.key, p)} />
                 </div>
               )}
-            </motion.div>
+            </div>
           );
         })}
       </div>
@@ -269,44 +270,42 @@ function CartSheet({ open, onClose, cart, setCart, total, onDone }: {
 
       <div className="grid grid-cols-3 gap-2">
         {METHODS.map(([m, e, l]) => (
-          <motion.button key={m} whileTap={{ scale: 0.92 }} onClick={() => setMethod(m)}
+          <motion.button key={m} type="button" whileTap={{ scale: 0.92 }} onClick={() => setMethod(m)}
             className={`rounded-3xl p-3 text-center text-sm font-semibold ${method === m ? 'bg-gradient-to-br from-bubble to-hot text-white shadow-pink' : 'bg-white text-berry'}`}>
             <div className="text-xl">{e}</div>{l}
           </motion.button>
         ))}
       </div>
 
-      <AnimatePresence mode="wait">
-        <motion.div key={method} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-4">
-          {method === 'cash' && (
-            <div>
-              <p className="mb-1 text-sm text-berry">¿Con cuánto paga? (opcional)</p>
-              <MoneyInput value={paid} onChange={setPaid} />
-              <div className="mt-2 flex flex-wrap gap-2">
-                {[total, 5000, 10000, 20000].filter((v, i, a) => v >= total && a.indexOf(v) === i).map((v) => (
-                  <button key={v} onClick={() => setPaid(v)} className="rounded-full bg-blush px-3 py-1 text-sm font-semibold text-berry">{v === total ? 'Justo' : money(v)}</button>
-                ))}
-              </div>
-              {paid > 0 && (
-                <motion.p key={paid - total} initial={{ scale: 0.9 }} animate={{ scale: 1 }} className={`mt-3 rounded-2xl p-3 text-center text-lg font-bold ${paid >= total ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
-                  {paid >= total ? `Vuelto: ${money(paid - total)}` : `Faltan ${money(total - paid)}`}
-                </motion.p>
-              )}
+      <motion.div key={method} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.15 }} className="mt-4">
+        {method === 'cash' && (
+          <div>
+            <p className="mb-1 text-sm text-berry">¿Con cuánto paga? (opcional)</p>
+            <MoneyInput value={paid} onChange={setPaid} />
+            <div className="mt-2 flex flex-wrap gap-2">
+              {[total, 5000, 10000, 20000].filter((v, i, a) => v >= total && a.indexOf(v) === i).map((v) => (
+                <button key={v} type="button" onClick={() => setPaid(v)} className="rounded-full bg-blush px-3 py-1 text-sm font-semibold text-berry">{v === total ? 'Justo' : money(v)}</button>
+              ))}
             </div>
-          )}
-          {method === 'mixed' && (
-            <div>
-              <p className="mb-1 text-sm text-berry">¿Cuánto pagó en efectivo? 💵</p>
-              <MoneyInput value={mix} onChange={setMix} />
-              <p className="mt-3 rounded-2xl bg-sky-100 p-3 text-center font-bold text-sky-700">📱 Transferencia: {money(total - mixCash)}</p>
-            </div>
-          )}
-        </motion.div>
-      </AnimatePresence>
-
-      <motion.div className="mt-5" animate={{ scale: [1, 1.02, 1] }} transition={{ repeat: Infinity, duration: 2.4 }}>
-        <Btn onClick={go} disabled={total <= 0 || cart.some((i) => i.price <= 0)}>Registrar Venta ✨</Btn>
+            {paid > 0 && (
+              <p className={`mt-3 rounded-2xl p-3 text-center text-lg font-bold ${paid >= total ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+                {paid >= total ? `Vuelto: ${money(paid - total)}` : `Faltan ${money(total - paid)}`}
+              </p>
+            )}
+          </div>
+        )}
+        {method === 'mixed' && (
+          <div>
+            <p className="mb-1 text-sm text-berry">¿Cuánto pagó en efectivo? 💵</p>
+            <MoneyInput value={mix} onChange={setMix} />
+            <p className="mt-3 rounded-2xl bg-sky-100 p-3 text-center font-bold text-sky-700">📱 Transferencia: {money(total - mixCash)}</p>
+          </div>
+        )}
       </motion.div>
+
+      <div className="mt-5">
+        <Btn onClick={go} disabled={total <= 0 || cart.some((i) => i.price <= 0)}>Registrar Venta ✨</Btn>
+      </div>
     </Sheet>
   );
 }

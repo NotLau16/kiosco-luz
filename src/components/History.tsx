@@ -21,10 +21,10 @@ export default function History({ sales, onDelete }: { sales: Sale[]; onDelete: 
   );
   return (
     <div className="space-y-4">
-      <ul className="space-y-3">
+      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <AnimatePresence initial={false}>
           {[...sales].reverse().map((s) => (
-            <motion.li layout key={s.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 80 }} className="rounded-3xl bg-white/80 p-4 shadow-pink backdrop-blur">
+            <motion.li layout key={s.id} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 80 }} className="flex flex-col justify-between rounded-3xl bg-white/90 p-4 shadow-pink">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-xs font-semibold text-bubble">{hm(s.ts)} hs</p>
@@ -41,17 +41,17 @@ export default function History({ sales, onDelete }: { sales: Sale[]; onDelete: 
                 </div>
                 <p className="shrink-0 text-lg font-extrabold text-berry">{money(s.total)}</p>
               </div>
-              <div className="mt-2 flex items-center justify-between">
+              <div className="mt-2 flex items-center justify-between gap-2">
                 <span className={`rounded-full px-3 py-1 text-xs font-bold ${BADGE[s.method][1]}`}>
                   {BADGE[s.method][0]}{s.method === 'mixed' && ` · ${money(s.cash)} + ${money(s.transfer)}`}
                 </span>
                 {conf === s.id ? (
                   <span className="flex items-center gap-2 text-sm">
-                    <button onClick={() => { onDelete(s.id); setConf(null); }} className="rounded-full bg-hot px-3 py-1 font-bold text-white">Eliminar</button>
-                    <button onClick={() => setConf(null)} className="rounded-full bg-blush px-3 py-1 font-semibold text-berry">No</button>
+                    <button type="button" onClick={() => { onDelete(s.id); setConf(null); }} className="rounded-full bg-hot px-3.5 py-1.5 font-bold text-white">Eliminar</button>
+                    <button type="button" onClick={() => setConf(null)} className="rounded-full bg-blush px-3.5 py-1.5 font-semibold text-berry">No</button>
                   </span>
                 ) : (
-                  <button onClick={() => setConf(s.id)} className="rounded-full bg-blush p-2 text-berry" aria-label="Eliminar venta"><Trash2 size={16} /></button>
+                  <button type="button" onClick={() => setConf(s.id)} className="grid h-9 w-9 place-items-center rounded-full bg-blush text-berry" aria-label="Eliminar venta"><Trash2 size={16} /></button>
                 )}
               </div>
             </motion.li>

@@ -2,11 +2,17 @@
 import { useEffect, useState } from 'react';
 import { PRODUCTS, Product } from '@/data/products';
 
+export const LOCALES = [
+  { id: 'Local 1 - Cañada', label: 'Local 1', name: 'Cañada' },
+  { id: 'Local 2 - Balcarce', label: 'Local 2', name: 'Balcarce' },
+  { id: 'Local 3 - Shopping', label: 'Local 3', name: 'Shopping' },
+] as const;
+
 export type Method = 'cash' | 'transfer' | 'mixed';
 export type SaleItem = { name: string; price: number; qty: number; basePrice?: number };
 export type Sale = { id: string; ts: number; items: SaleItem[]; total: number; method: Method; cash: number; transfer: number };
-export type Shift = { id: string; start: number; end: number; sales: Sale[]; openingCash?: number };
-type State = { products: Product[]; sales: Sale[]; start: number; shifts: Shift[]; openingCash: number };
+export type Shift = { id: string; start: number; end: number; sales: Sale[]; openingCash?: number; local?: string };
+type State = { products: Product[]; sales: Sale[]; start: number; shiftOpen: boolean; local: string; openingCash: number; shifts: Shift[] };
 
 const KEY = 'kiosco-luz-v1';
 export const money = (n: number) => '$' + Math.round(n).toLocaleString('es-AR');
@@ -18,10 +24,14 @@ export const totals = (sales: Sale[]) =>
 export const hm = (n: number) => new Date(n).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
 export const dmy = (n: number) => new Date(n).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
-export function summaryText(sales: Sale[], start: number, end: number, openingCash = 0) {
+export function summaryText(sales: Sale[], start: number, end: number, openingCash = 0, local = '') {
   const t = totals(sales);
   return [
-    '🌸 *Cierre de caja – Kiosco*', `📅 ${dmy(end)}`, `🕐 Turno: ${hm(start)} a ${hm(end)} hs`, '',
+    '🌸 *Cierre de caja – Kiosco*',
+    ...(local ? [`📍 Local: ${local}`] : []),
+    `📅 ${dmy(end)}`,
+    `🕐 Turno: ${hm(start)} a ${hm(end)} hs`,
+    '',
     ...(openingCash > 0 ? [`🏦 Caja inicial (turno anterior): ${money(openingCash)}`] : []),
     `💵 Efectivo ventas: ${money(t.cash)}`, `📱 Transferencia/MP: ${money(t.transfer)}`, `💰 *Total vendido: ${money(t.total)}*`,
     ...(openingCash > 0 ? [`🧮 *Efectivo total en caja: ${money(openingCash + t.cash)}*`] : []),
@@ -36,14 +46,21 @@ export async function copy(text: string) {
 }
 
 export function useStore() {
-  const [st, setSt] = useState<State>({ products: PRODUCTS, sales: [], start: Date.now(), shifts: [], openingCash: 0 });
+  const [st, setSt] = useState<State>({ products: PRODUCTS, sales: [], start: Date.now(), shiftOpen: false, local: '', openingCash: 0, shifts: [] });
   const [ready, setReady] = useState(false);
   useEffect(() => {
     try {
       const r = localStorage.getItem(KEY);
       if (r) {
         const parsed = JSON.parse(r);
-        setSt((prev) => ({ ...prev, ...parsed, openingCash: parsed.openingCash ?? 0 }));
+        const hasActivity = Boolean(parsed.sales?.length || (parsed.openingCash ?? 0) > 0 || parsed.local);
+        setSt((prev) => ({
+          ...prev,
+          ...parsed,
+          openingCash: parsed.openingCash ?? 0,
+          local: parsed.local ?? '',
+          shiftOpen: parsed.shiftOpen ?? hasActivity,
+        }));
       }
     } catch {}
     setReady(true);
@@ -52,16 +69,34 @@ export function useStore() {
   const up = (f: (s: State) => Partial<State>) => setSt((s) => ({ ...s, ...f(s) }));
   return {
     st, ready,
-    addSale: (sale: Sale) => up((s) => ({ sales: [...s.sales, sale] })),
+    addSale: (sale: Sale) => up((s) => ({ sales: [...s.sales, sale], shiftOpen: true, start: s.shiftOpen ? s.start : sale.ts })),
     delSale: (id: string) => up((s) => ({ sales: s.sales.filter((x) => x.id !== id) })),
     setPrice: (id: string, price: number | null) => up((s) => ({ products: s.products.map((p) => (p.id === id ? { ...p, price } : p)) })),
     addProduct: (p: Product) => up((s) => ({ products: [p, ...s.products] })),
-    setOpeningCash: (openingCash: number) => up(() => ({ openingCash: Math.max(0, Math.round(openingCash)) })),
-    newShift: () => up((s) => ({
-      shifts: [{ id: uid(), start: s.start, end: Date.now(), sales: s.sales, ...(s.openingCash > 0 ? { openingCash: s.openingCash } : {}) }, ...s.shifts],
-      sales: [],
-      start: Date.now(),
-      openingCash: 0,
+    openShift: (local: string, openingCash: number) => up((s) => ({
+      shiftOpen: true,
+      local,
+      openingCash: Math.max(0, Math.round(openingCash)),
+      start: s.shiftOpen ? s.start : Date.now(),
     })),
+    newShift: (endTs?: number) => up((s) => {
+      const end = endTs || Date.now();
+      return {
+        shifts: [{
+          id: uid(),
+          start: s.start,
+          end,
+          sales: s.sales,
+          ...(s.openingCash > 0 ? { openingCash: s.openingCash } : {}),
+          ...(s.local ? { local: s.local } : {}),
+        }, ...s.shifts],
+        sales: [],
+        start: end,
+        shiftOpen: false,
+        local: '',
+        openingCash: 0,
+      };
+    }),
+    delShift: (id: string) => up((s) => ({ shifts: s.shifts.filter((x) => x.id !== id) })),
   };
 }
