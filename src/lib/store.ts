@@ -3,13 +3,14 @@ import { useEffect, useState } from 'react';
 import { PRODUCTS, Product } from '@/data/products';
 
 export type Method = 'cash' | 'transfer' | 'mixed';
-export type SaleItem = { name: string; price: number; qty: number };
+export type SaleItem = { name: string; price: number; qty: number; basePrice?: number };
 export type Sale = { id: string; ts: number; items: SaleItem[]; total: number; method: Method; cash: number; transfer: number };
 export type Shift = { id: string; start: number; end: number; sales: Sale[] };
 type State = { products: Product[]; sales: Sale[]; start: number; shifts: Shift[] };
 
 const KEY = 'kiosco-luz-v1';
 export const money = (n: number) => '$' + Math.round(n).toLocaleString('es-AR');
+export const signedMoney = (n: number) => `${n >= 0 ? '+' : '-'}${money(Math.abs(n))}`;
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36);
 export const totals = (sales: Sale[]) =>
   sales.reduce((a, s) => ({ cash: a.cash + s.cash, transfer: a.transfer + s.transfer, total: a.total + s.total, count: a.count + 1 }), { cash: 0, transfer: 0, total: 0, count: 0 });

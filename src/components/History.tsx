@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Trash2 } from 'lucide-react';
-import { Sale, money, hm } from '@/lib/store';
+import { Sale, money, signedMoney, hm } from '@/lib/store';
 
 const BADGE = {
   cash: ['💵 Efectivo', 'bg-emerald-100 text-emerald-700'],
@@ -22,6 +22,15 @@ export default function History({ sales, onDelete }: { sales: Sale[]; onDelete: 
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-bubble">{hm(s.ts)} hs</p>
                 <p className="mt-0.5 text-sm font-semibold">{s.items.map((i) => `${i.qty > 1 ? i.qty + '× ' : ''}${i.name}`).join(', ')}</p>
+                {s.items.some((i) => i.basePrice != null && i.basePrice !== i.price) && (
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {s.items.filter((i) => i.basePrice != null && i.basePrice !== i.price).map((i, idx) => (
+                      <span key={idx} className="rounded-full bg-blush px-2.5 py-0.5 text-[11px] font-semibold text-berry">
+                        {i.name}: {money(i.price)} ({signedMoney(i.price - i.basePrice!)} s/ base {money(i.basePrice!)})
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
               <p className="shrink-0 text-lg font-extrabold text-berry">{money(s.total)}</p>
             </div>
