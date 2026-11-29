@@ -1,10 +1,11 @@
 'use client';
-import { Dispatch, SetStateAction, useEffect, useMemo, useState } from 'react';
+import { Dispatch, Fragment, SetStateAction, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Zap, Plus, Minus, ShoppingBag, Check, RotateCcw } from 'lucide-react';
 import { CATEGORIES, Product } from '@/data/products';
 import { money, signedMoney, uid, Sale, Method } from '@/lib/store';
 import { Sheet, MoneyInput, Btn, norm } from './ui';
+import { CatSticker, CatDivider } from './Cats';
 
 const BUMPS = [100, 200, 500, 1000] as const;
 
@@ -108,36 +109,54 @@ export default function Sell({ products, cart, setCart, setBasePrice, onRegister
         </div>
       </div>
 
-      <Btn onClick={() => setQuick(true)} className="my-3 py-3"><Zap size={20} /> Venta Rápida / Monto Manual</Btn>
+      <div className="relative mb-3 mt-6">
+        <CatSticker name="blackLie" className="absolute -top-7 right-5 z-10 w-16 drop-shadow-sm" />
+        <Btn onClick={() => setQuick(true)} className="py-3"><Zap size={20} /> Venta Rápida / Monto Manual</Btn>
+      </div>
 
       <div className="grid grid-cols-2 gap-3">
-        {list.map((p) => {
+        {list.map((p, idx) => {
           const n = qtyOf(p.id);
+          const showDivider = !q.trim() && idx < list.length - 1 && (idx === 5 || (idx > 5 && (idx - 5) % 12 === 0));
+          const divIdx = idx === 5 ? 0 : Math.floor((idx - 5) / 12);
           return (
-            <div key={p.id} className="relative">
-              <motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ type: 'spring', stiffness: 500, damping: 14 }} onClick={() => tap(p)}
-                className="flex h-full min-h-[96px] w-full flex-col justify-between rounded-3xl border border-white bg-white/70 p-3 text-left shadow-pink backdrop-blur">
-                <span className="line-clamp-3 text-sm font-semibold leading-tight">{p.name}</span>
-                <span className={`mt-2 w-fit rounded-full px-3 py-1 text-sm font-bold ${p.price == null ? 'bg-amber-100 text-amber-700' : 'mr-10 bg-blush text-berry'}`}>
-                  {p.price == null ? 'Poner precio' : money(p.price)}
-                </span>
-              </motion.button>
-              {p.price != null && (
-                <motion.button type="button" whileTap={{ scale: 0.85 }} onClick={() => openCustom(p)}
-                  aria-label={`Cambiar precio de ${p.name} para esta venta`} title="Cambiar precio solo en esta venta"
-                  className="absolute bottom-2.5 right-2.5 flex h-8 items-center justify-center rounded-full bg-blush/90 px-2.5 text-xs font-extrabold text-berry ring-1 ring-white transition hover:bg-hot hover:text-white">
-                  +$
+            <Fragment key={p.id}>
+              <div className="relative">
+                <motion.button type="button" whileTap={{ scale: 0.94 }} transition={{ type: 'spring', stiffness: 500, damping: 14 }} onClick={() => tap(p)}
+                  className="flex h-full min-h-[96px] w-full flex-col justify-between rounded-3xl border border-white bg-white/70 p-3 text-left shadow-pink backdrop-blur">
+                  <span className="line-clamp-3 text-sm font-semibold leading-tight">{p.name}</span>
+                  <span className={`mt-2 w-fit rounded-full px-3 py-1 text-sm font-bold ${p.price == null ? 'bg-amber-100 text-amber-700' : 'mr-10 bg-blush text-berry'}`}>
+                    {p.price == null ? 'Poner precio' : money(p.price)}
+                  </span>
                 </motion.button>
-              )}
-              {n > 0 && (
-                <motion.span key={n} initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 10 }}
-                  className="pointer-events-none absolute -right-1 -top-2 grid h-7 min-w-7 place-items-center rounded-full bg-hot px-1.5 text-sm font-bold text-white shadow-pink">{n}</motion.span>
-              )}
-            </div>
+                {p.price != null && (
+                  <motion.button type="button" whileTap={{ scale: 0.85 }} onClick={() => openCustom(p)}
+                    aria-label={`Cambiar precio de ${p.name} para esta venta`} title="Cambiar precio solo en esta venta"
+                    className="absolute bottom-2.5 right-2.5 flex h-8 items-center justify-center rounded-full bg-blush/90 px-2.5 text-xs font-extrabold text-berry ring-1 ring-white transition hover:bg-hot hover:text-white">
+                    +$
+                  </motion.button>
+                )}
+                {n > 0 && (
+                  <motion.span key={n} initial={{ scale: 0.3 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 600, damping: 10 }}
+                    className="pointer-events-none absolute -right-1 -top-2 grid h-7 min-w-7 place-items-center rounded-full bg-hot px-1.5 text-sm font-bold text-white shadow-pink">{n}</motion.span>
+                )}
+              </div>
+              {showDivider && <CatDivider index={divIdx} />}
+            </Fragment>
           );
         })}
       </div>
-      {!list.length && <p className="py-10 text-center text-berry">Nada por acá 🌸 Probá con Venta Rápida</p>}
+      {list.length > 0 ? (
+        <div className="mt-6 flex items-center justify-center gap-2 text-berry/80">
+          <CatSticker name="blackStand" className="h-14 w-14 drop-shadow-sm" />
+          <span className="text-xs font-semibold">¿Falta algo? Usá Venta Rápida ✨</span>
+        </div>
+      ) : (
+        <div className="flex flex-col items-center gap-2 py-8 text-center text-berry">
+          <CatSticker name="blackSit" className="h-24 w-24 drop-shadow-sm" />
+          <p className="font-semibold">Nada por acá 🌸 Probá con Venta Rápida</p>
+        </div>
+      )}
 
       <div className="pointer-events-none fixed inset-x-0 bottom-24 z-30 mx-auto max-w-md px-4">
         <AnimatePresence>

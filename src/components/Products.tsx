@@ -4,6 +4,7 @@ import { Search, Plus } from 'lucide-react';
 import { CATEGORIES, CatId, Product } from '@/data/products';
 import { uid } from '@/lib/store';
 import { Sheet, MoneyInput, Btn, norm, num } from './ui';
+import { CatSticker } from './Cats';
 
 function Row({ p, onPrice }: { p: Product; onPrice: (id: string, price: number | null) => void }) {
   const [v, setV] = useState(p.price == null ? '' : String(p.price));
@@ -29,7 +30,10 @@ export default function Products({ products, onPrice, onAdd }: { products: Produ
   };
   return (
     <div className="space-y-3">
-      <Btn onClick={() => setOpen(true)} className="py-3"><Plus size={20} /> Agregar producto</Btn>
+      <div className="relative pt-11">
+        <CatSticker name="tabbySide" className="absolute right-5 top-0.5 z-10 h-12 w-12 drop-shadow-sm" />
+        <Btn onClick={() => setOpen(true)} className="py-3"><Plus size={20} /> Agregar producto</Btn>
+      </div>
       <div className="flex items-center gap-2 rounded-3xl bg-white px-4 py-3 shadow-pink">
         <Search size={18} className="text-bubble" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar para editar precio…" className="w-full bg-transparent outline-none" />

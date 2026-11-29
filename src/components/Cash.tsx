@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Lock, Copy, Check, Save, ChevronDown } from 'lucide-react';
 import { Sale, Shift, money, totals, summaryText, copy, dmy, hm } from '@/lib/store';
 import { Sheet, Btn } from './ui';
+import { CatSticker } from './Cats';
 
 async function boom() {
   const confetti = (await import('canvas-confetti')).default;
@@ -31,7 +32,8 @@ export default function Cash({ sales, start, shifts, onNewShift }: { sales: Sale
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3">
-        <motion.div layout className="col-span-2 rounded-3xl bg-gradient-to-br from-bubble via-hot to-berry p-5 text-white shadow-pink">
+        <motion.div layout className="relative col-span-2 mt-6 rounded-3xl bg-gradient-to-br from-bubble via-hot to-berry p-5 text-white shadow-pink">
+          <CatSticker name="blackLie" className="absolute -top-8 right-5 w-20 drop-shadow-sm" />
           <p className="text-sm font-semibold opacity-90">Total vendido 💰</p>
           <motion.p key={t.total} initial={{ scale: 1.1 }} animate={{ scale: 1 }} className="text-4xl font-extrabold">{money(t.total)}</motion.p>
         </motion.div>
@@ -41,6 +43,10 @@ export default function Cash({ sales, start, shifts, onNewShift }: { sales: Sale
       </div>
 
       <Btn onClick={close} disabled={!sales.length}><Lock size={20} /> Cerrar Caja del Turno</Btn>
+
+      <div className="flex justify-center pt-1">
+        <CatSticker name="tabbySit" className="h-20 w-20 opacity-90 drop-shadow-sm" />
+      </div>
 
       {shifts.length > 0 && (
         <section>

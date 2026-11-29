@@ -7,6 +7,7 @@ import Sell, { CartItem } from '@/components/Sell';
 import History from '@/components/History';
 import Cash from '@/components/Cash';
 import Products from '@/components/Products';
+import { CatSticker, PageCatsBackdrop } from '@/components/Cats';
 
 const TABS = [
   { id: 'sell', label: 'Vender', Icon: ShoppingBag },
@@ -29,19 +30,24 @@ export default function Page() {
   const today = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
-    <div className="mx-auto min-h-dvh max-w-md px-4 pb-44">
-      <header className="sticky top-0 z-30 -mx-4 flex h-[68px] items-center justify-between bg-cream/80 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
-        <div>
-          <h1 className="text-xl font-extrabold text-berry">Hola, Luz ✨</h1>
-          <p className="text-xs font-medium capitalize text-wine/70">{today}</p>
-        </div>
-        <div className="rounded-3xl bg-white px-4 py-2 text-right shadow-pink">
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-bubble">Vendido en el turno</p>
-          <motion.p key={t.total} initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 12 }} className="text-lg font-extrabold leading-tight text-berry">
-            {money(t.total)}
-          </motion.p>
-        </div>
-      </header>
+    <>
+      <PageCatsBackdrop />
+      <div className="relative z-10 mx-auto min-h-dvh max-w-md px-4 pb-44">
+        <header className="sticky top-0 z-30 -mx-4 flex h-[68px] items-center justify-between gap-2 bg-cream/80 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <CatSticker name="tabbyHead" className="h-10 w-10 shrink-0 drop-shadow-sm" />
+            <div className="min-w-0">
+              <h1 className="truncate text-xl font-extrabold text-berry">Hola, Luz ✨</h1>
+              <p className="text-xs font-medium capitalize text-wine/70">{today}</p>
+            </div>
+          </div>
+          <div className="shrink-0 rounded-3xl bg-white px-4 py-2 text-right shadow-pink">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-bubble">Vendido en el turno</p>
+            <motion.p key={t.total} initial={{ scale: 1.25 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 400, damping: 12 }} className="text-lg font-extrabold leading-tight text-berry">
+              {money(t.total)}
+            </motion.p>
+          </div>
+        </header>
 
       <main className="pt-2">
         <AnimatePresence mode="wait">
@@ -68,5 +74,6 @@ export default function Page() {
         </div>
       </nav>
     </div>
+    </>
   );
 }
