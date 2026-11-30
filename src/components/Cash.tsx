@@ -27,15 +27,17 @@ export default function Cash({
   sales, start, shiftOpen, local, openingCash, shifts, onOpenShift, onNewShift, onDeleteShift,
 }: {
   sales: Sale[]; start: number; shiftOpen: boolean; local: string; openingCash: number; shifts: Shift[];
-  onOpenShift: (local: string, openingCash: number) => void; onNewShift: (endTs?: number) => void; onDeleteShift: (id: string) => void;
+  onOpenShift: (local: string, openingCash: number) => void; onNewShift: (endTs?: number, savedCash?: number) => void; onDeleteShift: (id: string) => void;
 }) {
   const t = totals(sales);
   const drawerCash = openingCash + t.cash;
-  const [open, setOpen] = useState(false); const [end, setEnd] = useState(0); const [exp, setExp] = useState<string | null>(null);
-  const [confDel, setConfDel] = useState<string | null>(null);
+  const [open, setOpen] = useState(false); const [end, setEnd] = useState(0); const [savedCash, setSavedCash] = useState(0);
+  const [exp, setExp] = useState<string | null>(null); const [confDel, setConfDel] = useState<string | null>(null);
   const [askOpen, setAskOpen] = useState(false); const [draftOpening, setDraftOpening] = useState(0); const [draftLocal, setDraftLocal] = useState('');
-  const text = summaryText(sales, start, end || Date.now(), openingCash, local);
-  const close = () => { setEnd(Date.now()); setOpen(true); boom(); };
+  const clampedSaved = Math.min(Math.max(0, savedCash), t.cash);
+  const regFromSales = t.cash - clampedSaved;
+  const text = summaryText(sales, start, end || Date.now(), openingCash, local, clampedSaved);
+  const close = () => { setEnd(Date.now()); setSavedCash(0); setOpen(true); boom(); };
   const openEditor = () => { setDraftOpening(openingCash); setDraftLocal(local); setAskOpen(true); };
   const saveOpening = () => { if (!draftLocal) return; onOpenShift(draftLocal, draftOpening); setAskOpen(false); };
 
@@ -105,7 +107,8 @@ export default function Cash({
             {shifts.map((s) => {
               const st = totals(s.sales);
               const shiftOpening = s.openingCash ?? 0;
-              const shiftSummary = summaryText(s.sales, s.start, s.end, shiftOpening, s.local ?? '');
+              const shiftSaved = s.savedCash ?? 0;
+              const shiftSummary = summaryText(s.sales, s.start, s.end, shiftOpening, s.local ?? '', shiftSaved);
               return (
                 <div key={s.id} className="rounded-3xl bg-white/90 p-4 shadow-pink">
                   <div className="flex items-start justify-between gap-2">
@@ -114,7 +117,9 @@ export default function Cash({
                         <span className="block text-sm font-semibold">{dmy(s.end)} · {hm(s.start)}–{hm(s.end)} hs</span>
                         {s.local && <span className="block truncate text-xs font-bold text-hot">📍 {s.local}</span>}
                         <span className="block text-xs text-berry">
-                          {st.count} {st.count === 1 ? 'venta' : 'ventas'}{shiftOpening > 0 ? ` · Inicio ${money(shiftOpening)}` : ''}
+                          {st.count} {st.count === 1 ? 'venta' : 'ventas'}
+                          {shiftOpening > 0 ? ` · Inicio ${money(shiftOpening)}` : ''}
+                          {shiftSaved > 0 ? ` · Guardada ${money(shiftSaved)}` : ''}
                         </span>
                       </span>
                       <span className="flex shrink-0 items-center gap-1.5 text-lg font-extrabold text-berry">
@@ -183,10 +188,40 @@ export default function Cash({
       </Sheet>
 
       <Sheet open={open} onClose={() => setOpen(false)} title="¡Caja cerrada! 🎉">
+        {t.cash > 0 && (
+          <div className="mb-4 space-y-3 rounded-3xl bg-white p-4 shadow-pink">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-bold text-berry">Reparto del efectivo ganado</p>
+              <span className="rounded-full bg-blush px-2.5 py-0.5 text-xs font-extrabold text-berry">{money(t.cash)}</span>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-wine/80">🏪 Caja registradora</label>
+                <MoneyInput value={regFromSales} onChange={(v) => setSavedCash(Math.max(0, t.cash - Math.min(v, t.cash)))}
+                  className="!rounded-2xl !px-3 !py-2 !text-base" />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-wine/80">🔐 Caja guardada</label>
+                <MoneyInput value={clampedSaved} onChange={(v) => setSavedCash(Math.min(Math.max(0, v), t.cash))}
+                  className="!rounded-2xl !px-3 !py-2 !text-base" />
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <button type="button" onClick={() => setSavedCash(0)} className="rounded-full bg-blush px-3 py-1 text-xs font-bold text-berry">Todo a registradora</button>
+              <button type="button" onClick={() => setSavedCash(Math.round(t.cash / 2))} className="rounded-full bg-blush px-3 py-1 text-xs font-bold text-berry">Mitad</button>
+              <button type="button" onClick={() => setSavedCash(t.cash)} className="rounded-full bg-blush px-3 py-1 text-xs font-bold text-berry">Todo a guardada</button>
+            </div>
+            {openingCash > 0 && (
+              <p className="text-xs font-semibold text-berry">
+                Total que queda en Caja registradora: {money(openingCash + regFromSales)} ({money(openingCash)} inicial + {money(regFromSales)} ventas)
+              </p>
+            )}
+          </div>
+        )}
         <pre className="mb-4 whitespace-pre-wrap rounded-3xl bg-white p-4 text-sm leading-relaxed shadow-pink">{text}</pre>
         <div className="space-y-3">
           <CopyBtn text={text} soft />
-          <Btn onClick={() => { onNewShift(end || Date.now()); setOpen(false); }}><Save size={20} /> Guardar y volver caja a $0</Btn>
+          <Btn onClick={() => { onNewShift(end || Date.now(), clampedSaved); setOpen(false); }}><Save size={20} /> Guardar y volver caja a $0</Btn>
         </div>
       </Sheet>
     </div>

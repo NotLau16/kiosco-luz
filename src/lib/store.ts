@@ -11,7 +11,7 @@ export const LOCALES = [
 export type Method = 'cash' | 'transfer' | 'mixed';
 export type SaleItem = { name: string; price: number; qty: number; basePrice?: number };
 export type Sale = { id: string; ts: number; items: SaleItem[]; total: number; method: Method; cash: number; transfer: number };
-export type Shift = { id: string; start: number; end: number; sales: Sale[]; openingCash?: number; local?: string };
+export type Shift = { id: string; start: number; end: number; sales: Sale[]; openingCash?: number; savedCash?: number; local?: string };
 type State = { products: Product[]; sales: Sale[]; start: number; shiftOpen: boolean; local: string; openingCash: number; shifts: Shift[] };
 
 const KEY = 'kiosco-luz-v1';
@@ -24,8 +24,10 @@ export const totals = (sales: Sale[]) =>
 export const hm = (n: number) => new Date(n).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
 export const dmy = (n: number) => new Date(n).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
-export function summaryText(sales: Sale[], start: number, end: number, openingCash = 0, local = '') {
+export function summaryText(sales: Sale[], start: number, end: number, openingCash = 0, local = '', savedCash = 0) {
   const t = totals(sales);
+  const clampedSaved = Math.min(Math.max(0, Math.round(savedCash)), t.cash);
+  const regFromSales = t.cash - clampedSaved;
   return [
     '🌸 *Cierre de caja – Kiosco*',
     ...(local ? [`📍 Local: ${local}`] : []),
@@ -33,8 +35,11 @@ export function summaryText(sales: Sale[], start: number, end: number, openingCa
     `🕐 Turno: ${hm(start)} a ${hm(end)} hs`,
     '',
     ...(openingCash > 0 ? [`🏦 Caja inicial (turno anterior): ${money(openingCash)}`] : []),
-    `💵 Efectivo ventas: ${money(t.cash)}`, `📱 Transferencia/MP: ${money(t.transfer)}`, `💰 *Total vendido: ${money(t.total)}*`,
-    ...(openingCash > 0 ? [`🧮 *Efectivo total en caja: ${money(openingCash + t.cash)}*`] : []),
+    `💵 Efectivo ventas: ${money(t.cash)}`,
+    ...(t.cash > 0 ? [`   ↳ 🏪 Caja registradora: ${money(regFromSales)}`, `   ↳ 🔐 Caja guardada: ${money(clampedSaved)}`] : []),
+    `📱 Transferencia/MP: ${money(t.transfer)}`,
+    `💰 *Total vendido: ${money(t.total)}*`,
+    ...(openingCash > 0 ? [`🧮 *Total final en Caja registradora: ${money(openingCash + regFromSales)}*`] : []),
     `🧾 Ventas: ${t.count}`,
   ].join('\n');
 }
@@ -79,8 +84,10 @@ export function useStore() {
       openingCash: Math.max(0, Math.round(openingCash)),
       start: s.shiftOpen ? s.start : Date.now(),
     })),
-    newShift: (endTs?: number) => up((s) => {
+    newShift: (endTs?: number, savedCash = 0) => up((s) => {
       const end = endTs || Date.now();
+      const tCash = totals(s.sales).cash;
+      const clampedSaved = Math.min(Math.max(0, Math.round(savedCash)), tCash);
       return {
         shifts: [{
           id: uid(),
@@ -88,6 +95,7 @@ export function useStore() {
           end,
           sales: s.sales,
           ...(s.openingCash > 0 ? { openingCash: s.openingCash } : {}),
+          ...(tCash > 0 ? { savedCash: clampedSaved } : {}),
           ...(s.local ? { local: s.local } : {}),
         }, ...s.shifts],
         sales: [],
