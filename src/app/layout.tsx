@@ -4,7 +4,14 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Kiosco de Luz',
   description: 'Ventas y cierre de caja del kiosco',
-  icons: { icon: '/icon.svg', apple: '/icon.svg' },
+  icons: {
+    icon: [
+      { url: '/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { url: '/icon.svg', type: 'image/svg+xml' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
   appleWebApp: { capable: true, title: 'Kiosco Luz', statusBarStyle: 'default' },
 };
 export const viewport: Viewport = {
